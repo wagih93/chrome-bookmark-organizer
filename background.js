@@ -1,24 +1,16 @@
 import { runAnalysis } from "./lib/analysis-engine.js";
-
-const JOB_KEY = "organizerJob";
+import { sanitizeAnalysisConfig } from "./lib/config.js";
+import { readJob, updateJob } from "./lib/job-store.js";
+import { validateLocalEndpoint } from "./lib/llm-client.js";
 
 let activeController = null;
 let activeRun = null;
 
-async function readJob() {
-  const stored = await chrome.storage.local.get(JOB_KEY);
-  return stored[JOB_KEY] ?? null;
-}
-
-async function updateJob(patch) {
-  const current = await readJob();
-  const job = {
-    ...(current ?? {}),
-    ...patch,
-    updatedAt: Date.now()
-  };
-  await chrome.storage.local.set({ [JOB_KEY]: job });
-  return job;
+// Only this extension's own pages (the popup) may talk to the worker. The
+// manifest declares no externally_connectable origins and no content scripts,
+// so this is defense in depth against a future manifest change.
+function isTrustedSender(sender) {
+  return sender?.id === chrome.runtime?.id;
 }
 
 async function waitForJobStart(jobId, timeoutMs = 2500) {
@@ -36,9 +28,16 @@ async function waitForJobStart(jobId, timeoutMs = 2500) {
   throw new Error("The background worker did not acknowledge startup.");
 }
 
-async function startAnalysis(config) {
+async function startAnalysis(rawConfig) {
   if (activeRun) {
     return { ok: false, error: "A background analysis is already running." };
+  }
+
+  const config = sanitizeAnalysisConfig(rawConfig);
+  try {
+    config.endpoint = validateLocalEndpoint(config.endpoint);
+  } catch (error) {
+    return { ok: false, error: error.message };
   }
 
   const existingJob = await readJob();
@@ -72,6 +71,11 @@ async function startAnalysis(config) {
 }
 
 async function cancelAnalysis() {
+  const job = await readJob();
+  // Never turn a finished review (or an idle state) into "cancelled".
+  if (job?.status !== "running") {
+    return { ok: true };
+  }
   activeController?.abort();
   await updateJob({
     status: "cancelled",
@@ -81,7 +85,31 @@ async function cancelAnalysis() {
   return { ok: true };
 }
 
+// A job stored as "running" without a live run belongs to a worker that was
+// killed (browser restart, extension reload, service-worker eviction). Report
+// it as interrupted instead of leaving the popup stuck on "running".
+async function readReconciledJob() {
+  const job = await readJob();
+  if (job?.status === "running" && !activeRun) {
+    return updateJob({
+      status: "failed",
+      stage: "interrupted",
+      message: "The background worker stopped before the analysis finished. Start again; no bookmarks were changed.",
+      error: "Background worker no longer active.",
+      log: {
+        level: "warning",
+        message: "The analysis was interrupted because the background worker stopped. No bookmarks were modified."
+      }
+    });
+  }
+  return job;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!isTrustedSender(sender)) {
+    return false;
+  }
+
   if (message?.type === "START_ANALYSIS") {
     startAnalysis(message.config)
       .then(sendResponse)
@@ -97,7 +125,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message?.type === "GET_ANALYSIS_STATUS") {
-    readJob()
+    readReconciledJob()
       .then((job) => sendResponse({ ok: true, job }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;

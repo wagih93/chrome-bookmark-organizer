@@ -30,6 +30,8 @@ Use this skill when editing the [Chrome bookmark organizer project](../../../).
 - Delete actions are blocked when `allowDeletion` is false.
 - Applying deletions requires explicit deletion confirmation.
 - Only localhost model endpoints are accepted.
+- Deletion gates are enforced in `applyBookmarkPlan`, and stale plans are skipped at apply time.
+- Untrusted text is sanitized; the manifest stays least-privilege with a strict CSP.
 - If LLM output is repeatedly unusable, finish using deterministic local classification.
 
 ## Change checklist
