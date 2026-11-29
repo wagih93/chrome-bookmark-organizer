@@ -12,6 +12,27 @@ local OpenAI-compatible LLM to propose bookmark folders, cleaner titles, and saf
 - Deletions are disabled by default; you must enable **Allow deletions** and confirm removals.
 - A local undo snapshot is stored for the most recent apply operation.
 
+## Security model
+
+- **Least privilege:** the extension requests only `bookmarks` and `storage`, plus host access to
+  `localhost` / `127.0.0.1`. It has no content scripts, no externally connectable pages, and no
+  access to browsing history or tabs' contents.
+- **Strict CSP:** extension pages allow only their own scripts and may connect only to
+  `http://localhost:*` and `http://127.0.0.1:*`. No inline script, `eval`, or remote code.
+- **Hardened local requests:** requests omit cookies and referrers, refuse redirects, and reject
+  responses larger than 2 MB.
+- **Untrusted text:** bookmark titles/URLs are untrusted (the prompt tells the model so), and
+  model output is stripped of control and bidirectional-override characters before it is shown or
+  written back. Bookmarks with non-web URLs (`javascript:`, `data:`, `file:` …) are listed but
+  never rendered as clickable links.
+- **Deletion gates are enforced where the change happens:** `applyBookmarkPlan` itself refuses to
+  delete unless deletions are enabled *and* confirmed, not only the popup.
+- **No stale overwrites:** just before applying, every bookmark is compared with the snapshot the
+  plan was built from. Anything edited, moved, or removed since the analysis is skipped, and a
+  duplicate is not deleted if the bookmark it duplicates is gone.
+- Only the extension's own pages can send messages to the background worker, and the worker
+  re-validates every request.
+
 The model cannot reliably determine whether a page is live or obsolete from its URL alone. Review every
 suggested deletion, especially when a local model is configured with a low-quality or small context
 window.
@@ -75,8 +96,10 @@ If the endpoint does not provide `/models`, enter the loaded model ID manually.
 4. Select **Analyze bookmarks**.
 5. You may close the popup. Analysis continues in the extension background and progress is saved.
 6. Reopen the popup to resume the live progress view or review the completed plan.
-7. Filter and review every proposed action.
-8. Uncheck anything that should remain unchanged.
+7. Review the proposed actions. By default only changes are listed; use **Show** to browse
+   unchanged bookmarks or a single kind of action, and **Filter** to search. Long lists load 100
+   cards at a time (**Show more**). Links open in a background tab so the popup stays open.
+8. Uncheck anything that should remain unchanged. Your selection is remembered if the popup closes.
 9. If removals are selected, check the explicit deletion confirmation.
 10. Select **Apply selected changes**.
 
@@ -91,7 +114,12 @@ batch submission, retry splitting, completion, apply, and undo operations. The l
 the popup is closed and can be copied or cleared. It intentionally reports observable execution steps,
 not hidden model chain-of-thought.
 
-Organized bookmarks are moved in place under **Other bookmarks → AI Organized**. Existing bookmark
+After applying, the plan is marked as consumed and will not be offered again. If some bookmarks
+were skipped (changed since the analysis) or failed, the result says how many and the activity log
+lists them. The popup follows your system light/dark theme.
+
+Organized bookmarks are moved in place under **Other bookmarks → AI Organized** (found by Chrome's
+stable folder id, so it also works in non-English browsers). Existing bookmark
 folders are not deleted. The most recent operation can be restored with **Undo last changes**.
 
 ## Contributor docs
@@ -109,7 +137,10 @@ npm test
 ```
 
 The tests cover duplicate normalization, bookmark-tree flattening, model-response parsing, batch
-behavior, plan merging, cancellation, and direct background-worker startup.
+behavior, plan merging, cancellation, direct background-worker startup, the manifest's
+permissions and CSP, endpoint validation, text sanitization, the apply/undo flow against an
+in-memory bookmark tree (deletion gates, stale-plan skipping, partial failures, undo ordering), and
+serialized job updates.
 
 If a local model returns malformed JSON, the extension first removes harmless trailing commas. If the
 response is still invalid or truncated, the background analyzer recursively retries smaller bookmark

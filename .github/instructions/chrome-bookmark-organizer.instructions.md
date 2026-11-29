@@ -13,6 +13,9 @@ applyTo: "**/*.{js,html,css,json,md}"
   1. "Allow deletions (optional)" toggle
   2. explicit deletion confirmation before apply.
 
+- Deletion gates must also hold inside `applyBookmarkPlan` (`allowDeletion` + `deleteConsent`), not only in the popup.
+- Apply must skip bookmarks that changed since the analysis.
+
 ## 2) Background analysis contract
 
 - Analysis must run through `background.js` + `runAnalysis` in `lib/analysis-engine.js`.
@@ -26,6 +29,10 @@ applyTo: "**/*.{js,html,css,json,md}"
 - After repeated unusable batches, switch remaining items to deterministic local classification instead of looping.
 
 ## 4) Data/privacy constraints
+
+- Treat bookmark text and model output as untrusted (`lib/text-safety.js`); only link `http(s)` URLs.
+- Keep permissions minimal (`bookmarks`, `storage`) and the manifest CSP strict.
+- Write `organizerJob` only through `lib/job-store.js`.
 
 - Accept only `http://localhost` and `http://127.0.0.1` endpoints.
 - Do not add remote hosts or cloud fallbacks.

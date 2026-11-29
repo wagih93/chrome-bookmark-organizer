@@ -29,7 +29,10 @@ When deletions are disabled, the extension must remain organization-only (move /
 - [llm-client.js](./lib/llm-client.js): endpoint validation, model discovery, structured chat requests.
 - [bookmark-core.js](./lib/bookmark-core.js): flattening tree, duplicate detection, JSON parsing, normalization, plan merge.
 - [local-classifier.js](./lib/local-classifier.js): deterministic fallback categorization when model output is unusable.
-- [chrome-bookmarks.js](./lib/chrome-bookmarks.js): applies move/rename/delete and supports undo snapshot restore.
+- [chrome-bookmarks.js](./lib/chrome-bookmarks.js): applies move/rename/delete (with deletion gates and stale-plan checks) and supports undo snapshot restore.
+- [job-store.js](./lib/job-store.js): the single serialized writer for `organizerJob`.
+- [config.js](./lib/config.js): sanitizes analysis requests received by the worker.
+- [text-safety.js](./lib/text-safety.js): strips spoofing characters from untrusted text; decides which URLs may be linked.
 
 ## Safety invariants (must preserve)
 
@@ -38,6 +41,14 @@ When deletions are disabled, the extension must remain organization-only (move /
 3. Apply still requires explicit deletion consent when deletions are selected.
 4. Local fallback is allowed, but never bypasses user review/apply.
 5. Only localhost endpoints are accepted.
+6. `applyBookmarkPlan` refuses deletions unless called with both `allowDeletion` and `deleteConsent`
+   (the UI gates are not enough on their own).
+7. Apply re-checks each bookmark against its analysis snapshot and skips anything that changed.
+8. Model output and bookmark text are untrusted: sanitize before display or write-back, and only
+   link `http(s)` URLs.
+9. Write `organizerJob` only through `lib/job-store.js`; never add another read-modify-write path.
+10. Keep the manifest minimal: no new permissions or CSP relaxations without a documented reason
+    (`tests/security.test.js` pins them).
 
 ## Model reliability strategy
 

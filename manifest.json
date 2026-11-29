@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Local Bookmark Organizer",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "Analyze, group, and safely clean Chrome bookmarks with a local LLM.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -11,13 +11,15 @@
   },
   "permissions": [
     "bookmarks",
-    "storage",
-    "clipboardWrite"
+    "storage"
   ],
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'"
+  },
   "action": {
     "default_title": "Organize bookmarks",
     "default_popup": "popup.html",
