@@ -3,6 +3,15 @@
 A Chrome Manifest V3 extension that reads bookmark metadata, detects duplicates locally, and uses a
 local OpenAI-compatible LLM to propose bookmark folders, cleaner titles, and safe removals.
 
+## Release 1.8 highlights
+
+- Scope controls: analyze everything, selected folders, root-specific scopes, not-yet-organized, or since-date.
+- Protected folders: anything under protected folder IDs is forced to keep and skipped again at apply time.
+- Rule-first pipeline: domain/prefix rules, taxonomy hints, output preferences, and confidence threshold review.
+- Classification cache: reusable non-delete model decisions are cached for 30 days and reused on incremental runs.
+- Plan editing: inline folder/title edits, bulk move/keep actions, folder-grouped review mode, and persisted edits.
+- Safety nets: IndexedDB plan store, undo stack (last 5), backup export (JSON/HTML), optional empty-folder cleanup.
+
 ## Privacy model
 
 - Bookmark titles, URLs, and folder names are sent only to `localhost` or `127.0.0.1`.
@@ -103,6 +112,13 @@ If the endpoint does not provide `/models`, enter the loaded model ID manually.
 9. If removals are selected, check the explicit deletion confirmation.
 10. Select **Apply selected changes**.
 
+### New review controls in 1.8
+
+- Use **Scope and protected folders** to narrow analysis and freeze sensitive areas.
+- Add **Rules, taxonomy, and output preferences** to steer categories before the model runs.
+- During review, use **Confidence threshold**, **Folder view**, and inline **Save edit** controls.
+- In **Safety nets**, download a full bookmark backup (JSON or Netscape HTML) before applying.
+
 If an older run is still shown as active after updating the extension, reload the unpacked extension
 once at `chrome://extensions`, reopen the popup, stop that stale run if needed, and start a fresh one.
 
@@ -120,7 +136,8 @@ lists them. The popup follows your system light/dark theme.
 
 Organized bookmarks are moved in place under **Other bookmarks → AI Organized** (found by Chrome's
 stable folder id, so it also works in non-English browsers). Existing bookmark
-folders are not deleted. The most recent operation can be restored with **Undo last changes**.
+folders are not deleted. Empty-folder cleanup is limited to empty folders inside **AI Organized** and
+uses the same deletion gates. The last five operations can be restored from **Undo last changes**.
 
 ## Contributor docs
 

@@ -720,6 +720,140 @@ a.bookmark-link:hover {
   font-size: 12px;
 }
 
+.scope-grid,
+.rules-form,
+.rules-grid,
+.prefs-grid,
+.bulk-row {
+  display: grid;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.scope-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.folder-pickers {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 14px 12px;
+}
+
+.folder-tree {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--surface-solid);
+}
+
+.folder-node {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.folder-node > details {
+  padding-inline-start: 8px;
+}
+
+.rules-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rules-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px 10px;
+  list-style: none;
+}
+
+.rules-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  background: var(--surface-solid);
+}
+
+.rules-grid {
+  grid-template-columns: 1.4fr 1fr;
+}
+
+.prefs-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
+
+textarea {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--text-strong);
+  background: var(--surface-solid);
+  resize: vertical;
+}
+
+.bulk-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  padding: 8px 0;
+}
+
+.plan-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.plan-edit label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.plan-edit input {
+  min-height: 30px;
+}
+
+.folder-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  padding: 8px;
+}
+
+.folder-group + .folder-group {
+  margin-top: 8px;
+}
+
+.folder-group summary {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.folder-group-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.low-confidence {
+  color: var(--warning-fg, #b54708);
+  font-weight: 700;
+}
+
 @media (max-width: 780px) {
   body {
     width: 100%;
@@ -753,6 +887,16 @@ a.bookmark-link:hover {
   .action-filter,
   .select-all {
     flex: 1 1 100%;
+  }
+
+  .scope-grid,
+  .folder-pickers,
+  .rules-form,
+  .rules-grid,
+  .prefs-grid,
+  .bulk-row,
+  .plan-edit {
+    grid-template-columns: 1fr;
   }
 
   .apply-row {

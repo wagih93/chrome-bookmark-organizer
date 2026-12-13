@@ -13,7 +13,7 @@
         <div>
           <p class="eyebrow">PRIVATE · LOCAL · REVIEW FIRST</p>
           <h1>Bookmark Organizer</h1>
-          <p class="subtitle">Group favorites and flag clutter with your local LLM.</p>
+          <p class="subtitle">Control scope, review safely, and apply only what you approve.</p>
         </div>
         <div class="header-status">
           <span id="jobBadge" class="badge neutral">Idle</span>
@@ -51,13 +51,131 @@
           <div class="inline-actions">
             <button id="testButton" class="secondary" type="button">Test connection</button>
             <button id="saveSettingsButton" class="secondary" type="button">Save settings</button>
+            <button id="clearCacheButton" class="secondary" type="button">Clear classification cache</button>
           </div>
         </details>
       </section>
 
+      <section class="panel">
+        <details id="scopeDetails">
+          <summary>Scope and protected folders</summary>
+          <div class="scope-grid">
+            <label>
+              Scope
+              <select id="scopeModeInput">
+                <option value="everything">Everything</option>
+                <option value="selected-folders">Selected folder(s)</option>
+                <option value="bookmarks-bar-only">Bookmarks bar only</option>
+                <option value="other-bookmarks-only">Other bookmarks only</option>
+                <option value="not-yet-organized">Not yet organized</option>
+                <option value="added-since">Added since a date</option>
+              </select>
+            </label>
+            <label>
+              Added since
+              <input id="scopeSinceDateInput" type="date">
+            </label>
+          </div>
+          <div class="folder-pickers">
+            <section>
+              <h3>Selected folders</h3>
+              <div id="scopeFoldersTree" class="folder-tree" role="tree"></div>
+            </section>
+            <section>
+              <h3>Protected folders (never moved/renamed/deleted)</h3>
+              <div id="protectedFoldersTree" class="folder-tree" role="tree"></div>
+            </section>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel">
+        <details id="rulesDetails">
+          <summary>Rules, taxonomy, and output preferences</summary>
+          <div class="rules-form">
+            <label>
+              Match type
+              <select id="ruleMatchTypeInput">
+                <option value="domain">Domain</option>
+                <option value="prefix">URL prefix</option>
+              </select>
+            </label>
+            <label>
+              Match value
+              <input id="ruleMatchValueInput" type="text" autocomplete="off" placeholder="example.com or https://docs.example.com/">
+            </label>
+            <label>
+              Folder path
+              <input id="ruleFolderPathInput" type="text" autocomplete="off" placeholder="Work / Docs">
+            </label>
+            <label>
+              Rename template (optional)
+              <input id="ruleRenameTemplateInput" type="text" autocomplete="off" placeholder="{title}">
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button id="addRuleButton" class="secondary" type="button">Add rule</button>
+            <button id="exportRulesButton" class="secondary" type="button">Export rules JSON</button>
+            <button id="importRulesButton" class="secondary" type="button">Import rules JSON</button>
+            <input id="importRulesFileInput" type="file" accept="application/json" hidden>
+          </div>
+          <ul id="rulesList" class="rules-list" aria-live="polite"></ul>
+          <div class="rules-grid">
+            <label>
+              Preferred taxonomy (one folder path per line)
+              <textarea id="taxonomyInput" rows="5" placeholder="Learning / AI&#10;Work / DevOps"></textarea>
+            </label>
+            <div class="prefs-grid">
+              <label>
+                Output language
+                <select id="outputLanguageInput">
+                  <option value="auto">Auto</option>
+                  <option value="en">English</option>
+                  <option value="fr">French</option>
+                  <option value="ar">Arabic</option>
+                </select>
+              </label>
+              <label>
+                Max folder depth
+                <input id="maxDepthInput" type="number" min="1" max="4" step="1" value="2">
+              </label>
+              <label>
+                Max folders hint
+                <input id="maxFoldersInput" type="number" min="1" max="200" step="1" value="40">
+              </label>
+              <label>
+                Folder name style
+                <select id="folderNameStyleInput">
+                  <option value="Title Case">Title Case</option>
+                  <option value="as-is">as-is</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel">
+        <details id="safetyDetails">
+          <summary>Safety nets</summary>
+          <div class="inline-actions">
+            <button id="downloadBackupJsonButton" class="secondary" type="button">Download backup (JSON)</button>
+            <button id="downloadBackupHtmlButton" class="secondary" type="button">Export backup (HTML)</button>
+            <label class="deletion-control">
+              <input id="alwaysBackupBeforeApplyInput" type="checkbox" checked>
+              Always download backup before apply
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button id="removeEmptyFoldersButton" class="secondary" type="button" hidden>Remove empty AI Organized folders</button>
+          </div>
+          <h3>Undo history (latest first)</h3>
+          <ul id="undoHistoryList" class="rules-list"></ul>
+        </details>
+      </section>
+
       <section class="privacy-note">
-        <strong>Local-only.</strong> Titles, URLs, and existing folder names are sent to the configured
-        local endpoint. Bookmark pages are never opened or fetched.
+        <strong>Local-only.</strong> Titles, URLs, and folder names are sent only to your configured local endpoint.
       </section>
 
       <section class="toolbar panel">
@@ -131,7 +249,7 @@
         <div class="result-toolbar">
           <label class="search-box">
             <span>Filter</span>
-            <input id="filterInput" type="search" autocomplete="off" placeholder="Search title, URL, folder, or reason">
+            <input id="filterInput" type="search" autocomplete="off" placeholder="Search title, URL, folder, reason, or source">
           </label>
           <label class="action-filter">
             <span>Show</span>
@@ -144,10 +262,33 @@
               <option value="all">Everything</option>
             </select>
           </label>
+          <label class="action-filter">
+            <span>View</span>
+            <select id="viewModeInput">
+              <option value="list">List</option>
+              <option value="folders">Folders</option>
+            </select>
+          </label>
           <label class="select-all">
             <input id="selectAllInput" type="checkbox" checked>
             Select all matching
           </label>
+        </div>
+
+        <div class="bulk-row">
+          <label>
+            Confidence threshold (<span id="confidenceThresholdLabel">0.60</span>)
+            <input id="confidenceThresholdInput" type="range" min="0" max="1" step="0.05" value="0.6">
+          </label>
+          <button id="selectByConfidenceButton" class="secondary" type="button">Select by confidence ≥ threshold</button>
+        </div>
+        <div class="bulk-row">
+          <label class="search-box">
+            <span>Move all matching to folder</span>
+            <input id="bulkMoveFolderInput" type="text" autocomplete="off" placeholder="Work / Reading">
+          </label>
+          <button id="bulkMoveButton" class="secondary" type="button">Move all matching</button>
+          <button id="bulkKeepButton" class="secondary" type="button">Keep all matching (unselect)</button>
         </div>
 
         <p id="listSummary" class="hint list-summary" aria-live="polite"></p>
@@ -183,6 +324,17 @@
           <div class="plan-path"></div>
           <div class="plan-reason"></div>
           <div class="plan-meta"></div>
+          <div class="plan-edit">
+            <label>
+              Title
+              <input class="edit-title-input" type="text" autocomplete="off">
+            </label>
+            <label>
+              Folder
+              <input class="edit-folder-input" type="text" autocomplete="off">
+            </label>
+            <button class="save-edit-button secondary" type="button">Save edit</button>
+          </div>
         </div>
       </article>
     </template>

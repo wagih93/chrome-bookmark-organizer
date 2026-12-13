@@ -2,3 +2,56 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Added during migration hardening
+# OS/editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+# Large/ML artifacts
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+*.onnx
+*.ckpt
+*.h5
+*.npz
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+# Env/secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+# Python
+# Node
+dist/
+build/
+.next/
+.nuxt/
+.parcel-cache/
+.turbo/
+coverage/
+*.tsbuildinfo
+# Java
+# .NET
+# Go
+# Rust
+
+# Migration heavy-file excludes
+__pycache__/
+.venv/

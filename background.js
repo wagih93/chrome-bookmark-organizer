@@ -1,5 +1,5 @@
 import { runAnalysis } from "./lib/analysis-engine.js";
-import { sanitizeAnalysisConfig } from "./lib/config.js";
+import { migrateSettings, sanitizeAnalysisConfig } from "./lib/config.js";
 import { readJob, updateJob } from "./lib/job-store.js";
 import { validateLocalEndpoint } from "./lib/llm-client.js";
 
@@ -33,7 +33,16 @@ async function startAnalysis(rawConfig) {
     return { ok: false, error: "A background analysis is already running." };
   }
 
+  const migrated = await migrateSettings();
   const config = sanitizeAnalysisConfig(rawConfig);
+  config.scope = config.scope ?? migrated.settings.scope;
+  config.protectedFolderIds = config.protectedFolderIds ?? migrated.rules.protectedFolderIds;
+  config.rules = config.rules ?? migrated.rules.rules;
+  config.taxonomy = config.taxonomy ?? migrated.rules.taxonomy;
+  config.outputLanguage = config.outputLanguage ?? migrated.rules.outputLanguage;
+  config.maxDepth = config.maxDepth ?? migrated.rules.maxDepth;
+  config.maxFolders = config.maxFolders ?? migrated.rules.maxFolders;
+  config.folderNameStyle = config.folderNameStyle ?? migrated.rules.folderNameStyle;
   try {
     config.endpoint = validateLocalEndpoint(config.endpoint);
   } catch (error) {
@@ -135,6 +144,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  await migrateSettings();
   const job = await readJob();
   if (job?.status === "running") {
     await updateJob({

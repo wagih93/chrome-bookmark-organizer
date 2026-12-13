@@ -31,6 +31,8 @@ Use this skill when editing the [Chrome bookmark organizer project](../../../).
 - Applying deletions requires explicit deletion confirmation.
 - Only localhost model endpoints are accepted.
 - Deletion gates are enforced in `applyBookmarkPlan`, and stale plans are skipped at apply time.
+- Protected folders are enforced both during planning and inside `applyBookmarkPlan`.
+- Plans/backups/classification cache use IndexedDB when available with safe fallback behavior.
 - Untrusted text is sanitized; the manifest stays least-privilege with a strict CSP.
 - If LLM output is repeatedly unusable, finish using deterministic local classification.
 
@@ -43,6 +45,7 @@ When you touch deletion behavior, update all coupled modules:
 - [llm-client.js](../../../lib/llm-client.js)
 - [bookmark-core.js](../../../lib/bookmark-core.js)
 - [local-classifier.js](../../../lib/local-classifier.js)
+- [chrome-bookmarks.js](../../../lib/chrome-bookmarks.js)
 
 ## Validation
 

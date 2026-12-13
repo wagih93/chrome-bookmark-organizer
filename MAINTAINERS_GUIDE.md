@@ -33,6 +33,13 @@ When deletions are disabled, the extension must remain organization-only (move /
 - [job-store.js](./lib/job-store.js): the single serialized writer for `organizerJob`.
 - [config.js](./lib/config.js): sanitizes analysis requests received by the worker.
 - [text-safety.js](./lib/text-safety.js): strips spoofing characters from untrusted text; decides which URLs may be linked.
+- [scope.js](./lib/scope.js): scope filtering and protected-folder checks.
+- [rules.js](./lib/rules.js): rule validation/application and deterministic rules version hashing.
+- [classification-cache.js](./lib/classification-cache.js): IndexedDB cache for reusable non-delete model classifications.
+- [plan-store.js](./lib/plan-store.js): stores/retrieves large review plans in IndexedDB.
+- [idb.js](./lib/idb.js): safe IndexedDB wrapper (returns null/no-op when unavailable).
+- [plan-edit.js](./lib/plan-edit.js): user edit helpers for inline plan editing and folder-group rename.
+- [export.js](./lib/export.js): backup export to JSON and Netscape HTML.
 
 ## Safety invariants (must preserve)
 
@@ -49,6 +56,9 @@ When deletions are disabled, the extension must remain organization-only (move /
 9. Write `organizerJob` only through `lib/job-store.js`; never add another read-modify-write path.
 10. Keep the manifest minimal: no new permissions or CSP relaxations without a documented reason
     (`tests/security.test.js` pins them).
+11. Protected folders (`organizerRules.protectedFolderIds`) are enforced in both planning and apply.
+12. Plans are stored by reference (`planRef`) in IndexedDB when available; `organizerJob` keeps metadata.
+13. Undo is a stack (max 5 entries) and includes destructive empty-folder cleanup actions.
 
 ## Model reliability strategy
 
@@ -73,6 +83,7 @@ You must update all of:
 - [analysis-engine.js](./lib/analysis-engine.js) (`allowDeletion` propagation)
 - [llm-client.js](./lib/llm-client.js) (prompt/schema action set)
 - [local-classifier.js](./lib/local-classifier.js) (delete gating)
+- [chrome-bookmarks.js](./lib/chrome-bookmarks.js) (apply-time gate enforcement and cleanup gate)
 
 ## Test commands
 
